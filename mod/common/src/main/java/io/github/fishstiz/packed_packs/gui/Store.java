@@ -15,7 +15,6 @@ import io.github.fishstiz.packed_packs.gui.actions.mutations.PackListMutation;
 import io.github.fishstiz.packed_packs.gui.actions.mutations.ProfileMutation;
 import io.github.fishstiz.packed_packs.gui.components.SortOption;
 import io.github.fishstiz.packed_packs.gui.states.*;
-import io.github.fishstiz.packed_packs.impl.PackedPacksApiImpl;
 import io.github.fishstiz.packed_packs.pack.*;
 import io.github.fishstiz.packed_packs.util.GuiUtils;
 import io.github.fishstiz.packed_packs.util.PackSelectionResolver;
@@ -37,6 +36,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -670,10 +670,10 @@ public class Store implements FZRef<PackedPacksState> {
         );
     }
 
-    public void startWatcher(ScreenContext context, List<Path> directories) {
+    public void startWatcher(ScreenContext context, List<Path> directories, UnaryOperator<WatchEvent> eventHandler) {
         if (this.watcher == null) {
             PackWatcher watcher = new PackWatcher(directories, path -> {
-                if (!PackedPacksApiImpl.getInstance().eventBus().post(new WatchEvent(context, path)).isCanceled()) {
+                if (!eventHandler.apply(new WatchEvent(context, path)).isCanceled()) {
                     refreshRepository();
                 }
             });

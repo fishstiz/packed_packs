@@ -14,7 +14,7 @@ import java.util.function.Function;
 public final class EventBusImpl implements EventBus {
     private Delegate delegate = new Collector();
 
-    EventBusImpl() {
+    public EventBusImpl() {
     }
 
     @Override
@@ -37,7 +37,7 @@ public final class EventBusImpl implements EventBus {
         return this.delegate.post(event);
     }
 
-    void freeze() {
+    public void freeze() {
         this.delegate = new Dispatcher(this.delegate.getEventListeners());
     }
 

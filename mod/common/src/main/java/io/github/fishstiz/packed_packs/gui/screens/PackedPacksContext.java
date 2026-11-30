@@ -2,14 +2,16 @@ package io.github.fishstiz.packed_packs.gui.screens;
 
 import io.github.fishstiz.fidgetz.v0.gui.state.FZRef;
 import io.github.fishstiz.fidgetz.v0.utils.GuiHooks;
+import io.github.fishstiz.packed_packs.api.Event;
+import io.github.fishstiz.packed_packs.api.EventBus;
 import io.github.fishstiz.packed_packs.api.Preference;
 import io.github.fishstiz.packed_packs.api.context.ScreenContext;
 import io.github.fishstiz.packed_packs.api.gui.ContextMenuSink;
 import io.github.fishstiz.packed_packs.config.PackConfigs;
-import io.github.fishstiz.packed_packs.gui.UiEffect;
-import io.github.fishstiz.packed_packs.gui.components.PreferenceHelper;
 import io.github.fishstiz.packed_packs.gui.Store;
+import io.github.fishstiz.packed_packs.gui.UiEffect;
 import io.github.fishstiz.packed_packs.gui.actions.intents.Intent;
+import io.github.fishstiz.packed_packs.gui.components.PreferenceHelper;
 import io.github.fishstiz.packed_packs.gui.states.PackedPacksState;
 import io.github.fishstiz.packed_packs.impl.PackedPacksApiImpl;
 import io.github.fishstiz.packed_packs.impl.gui.ContextMenuItemSpecImpl;
@@ -53,6 +55,7 @@ public final class PackedPacksContext implements ScreenContext {
     private final PackIconCache iconCache;
     private final Store store;
     private final Consumer<UiEffect> effectHandler;
+    private @Nullable EventBus localEventBus;
     private @Nullable List<Path> otherDirectories = null;
 
     public PackedPacksContext(
@@ -87,6 +90,17 @@ public final class PackedPacksContext implements ScreenContext {
 
     public void dispatch(UiEffect effect) {
         effectHandler.accept(effect);
+    }
+
+    public <T extends Event> T dispatch(T event) {
+        if (this.localEventBus != null) {
+            event = this.localEventBus.post(event);
+        }
+        return PackedPacksApiImpl.getInstance().eventBus().post(event);
+    }
+
+    void setLocalEventBus(@Nullable EventBus localEventBus) {
+        this.localEventBus = localEventBus;
     }
 
     void initializeState() {
@@ -151,7 +165,7 @@ public final class PackedPacksContext implements ScreenContext {
         List<Path> directories = new ArrayList<>(otherSources.size() + 1);
         directories.add(packDir);
         directories.addAll(otherSources);
-        store.startWatcher(this, directories);
+        store.startWatcher(this, directories, this::dispatch);
     }
 
     void stopWatcher() {
