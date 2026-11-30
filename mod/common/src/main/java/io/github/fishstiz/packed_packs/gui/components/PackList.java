@@ -21,7 +21,6 @@ import io.github.fishstiz.packed_packs.gui.screens.PackedPacksContext;
 import io.github.fishstiz.packed_packs.gui.states.ActiveAction;
 import io.github.fishstiz.packed_packs.gui.states.PackListComputed;
 import io.github.fishstiz.packed_packs.gui.states.PackListKey;
-import io.github.fishstiz.packed_packs.impl.PackedPacksApiImpl;
 import io.github.fishstiz.packed_packs.impl.events.ContextMenuEventImpl;
 import io.github.fishstiz.packed_packs.pack.PackNode;
 import io.github.fishstiz.packed_packs.util.Colors;
@@ -1161,7 +1160,7 @@ public class PackList extends FZAbstractListWidget<PackList.Entry> implements Fo
         protected void buildWidgets() {
             super.buildWidgets();
 
-            PackedPacksApiImpl.getInstance().eventBus().post(new InitializePackEntryEvent(
+            context.dispatch(new InitializePackEntryEvent(
                     context,
                     this,
                     Objects.requireNonNull(packWidget),

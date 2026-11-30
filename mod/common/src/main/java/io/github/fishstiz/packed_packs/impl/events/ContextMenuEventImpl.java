@@ -6,7 +6,7 @@ import io.github.fishstiz.packed_packs.api.context.PackContext;
 import io.github.fishstiz.packed_packs.api.context.ScreenContext;
 import io.github.fishstiz.packed_packs.api.events.ContextMenuEvent;
 import io.github.fishstiz.packed_packs.api.gui.ContextMenuItemSpec;
-import io.github.fishstiz.packed_packs.impl.PackedPacksApiImpl;
+import io.github.fishstiz.packed_packs.gui.screens.PackedPacksContext;
 import io.github.fishstiz.packed_packs.impl.gui.ContextMenuItemSpecImpl;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 
@@ -28,22 +28,22 @@ public final class ContextMenuEventImpl<P extends Enum<P>> extends ContextMenuEv
         this(context, positions, false);
     }
 
-    public static ContextMenuEventImpl<Screen.Pos> postScreen(ScreenContext context) {
+    public static ContextMenuEventImpl<Screen.Pos> postScreen(PackedPacksContext context) {
         ContextMenuEventImpl<Screen.Pos> delegate = new ContextMenuEventImpl<>(context, Screen.Pos.class);
-        PackedPacksApiImpl.getInstance().eventBus().post(new Screen(delegate));
+        context.dispatch(new Screen(delegate));
         return delegate;
     }
 
-    public static ContextMenuEventImpl<Preferences.Pos> postPreferences(ScreenContext context) {
+    public static ContextMenuEventImpl<Preferences.Pos> postPreferences(PackedPacksContext context) {
         ContextMenuEventImpl<Preferences.Pos> delegate = new ContextMenuEventImpl<>(context, Preferences.Pos.class, true);
         delegate.preferences = new ObjectOpenHashSet<>();
-        PackedPacksApiImpl.getInstance().eventBus().post(new Preferences(delegate, delegate.preferences::add));
+        context.dispatch(new Preferences(delegate, delegate.preferences::add));
         return delegate;
     }
 
-    public static ContextMenuEventImpl<PackEntry.Pos> postPackEntry(ScreenContext context, PackContext packContext) {
+    public static ContextMenuEventImpl<PackEntry.Pos> postPackEntry(PackedPacksContext context, PackContext packContext) {
         ContextMenuEventImpl<PackEntry.Pos> delegate = new ContextMenuEventImpl<>(context, PackEntry.Pos.class);
-        PackedPacksApiImpl.getInstance().eventBus().post(new PackEntry(delegate, packContext));
+        context.dispatch(new PackEntry(delegate, packContext));
         return delegate;
     }
 
