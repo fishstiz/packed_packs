@@ -28,7 +28,7 @@ import io.github.fishstiz.packed_packs.gui.actions.intents.ProfileIntent;
 import io.github.fishstiz.packed_packs.gui.components.*;
 import io.github.fishstiz.packed_packs.gui.layouts.*;
 import io.github.fishstiz.packed_packs.gui.states.*;
-import io.github.fishstiz.packed_packs.impl.PackedPacksApiImpl;
+import io.github.fishstiz.packed_packs.impl.EventBusImpl;
 import io.github.fishstiz.packed_packs.impl.events.ContextMenuEventImpl;
 import io.github.fishstiz.packed_packs.transform.mixin.PackSelectionModelAccessor;
 import io.github.fishstiz.packed_packs.transform.mixin.PackSelectionScreenAccessor;
@@ -109,7 +109,7 @@ public class PackedPacksScreen extends FZScreen {
 
     private <T extends Event> T postEvent(T event) {
         if (!this.preloading) {
-            PackedPacksApiImpl.getInstance().eventBus().post(event);
+            return context.dispatch(event);
         }
         return event;
     }
@@ -140,8 +140,13 @@ public class PackedPacksScreen extends FZScreen {
     protected void init() {
         if (this.initialized) return;
 
+        context.setLocalEventBus(null);
+        EventBusImpl eventBus = new EventBusImpl();
         List<Consumer<InitializeEvent.Post>> postActions = new ArrayList<>();
-        postEvent(new InitializeEvent.Pre(context, postActions::add));
+
+        postEvent(new InitializeEvent.Pre(context, eventBus, postActions::add));
+        eventBus.freeze();
+        context.setLocalEventBus(eventBus);
 
         super.init();
         context.initializeState();
