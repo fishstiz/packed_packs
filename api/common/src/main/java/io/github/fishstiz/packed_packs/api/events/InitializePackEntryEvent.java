@@ -1,6 +1,7 @@
 package io.github.fishstiz.packed_packs.api.events;
 
 import io.github.fishstiz.packed_packs.api.Event;
+import io.github.fishstiz.packed_packs.api.ScopedEventBus;
 import io.github.fishstiz.packed_packs.api.context.PackContext;
 import io.github.fishstiz.packed_packs.api.context.ScreenContext;
 import io.github.fishstiz.packed_packs.api.gui.ElementSink;
@@ -35,14 +36,22 @@ public final class InitializePackEntryEvent extends ScreenEvent implements PackE
         }
     }
 
+    private final ScopedEventBus<PackEntryEvent> eventBus;
     private final @Nullable LayoutElement[] rows = new LayoutElement[3];
     private final PackContext packContext;
     private final LayoutElement container;
     private final ElementSink sink;
 
     @ApiStatus.Internal
-    public InitializePackEntryEvent(ScreenContext context, PackContext packContext, LayoutElement container, ElementSink sink) {
+    public InitializePackEntryEvent(
+            ScopedEventBus<PackEntryEvent> eventBus,
+            ScreenContext context,
+            PackContext packContext,
+            LayoutElement container,
+            ElementSink sink
+    ) {
         super(context);
+        this.eventBus = eventBus;
         this.packContext = packContext;
         this.container = container;
         this.sink = sink;
@@ -56,6 +65,21 @@ public final class InitializePackEntryEvent extends ScreenEvent implements PackE
     @Override
     public PackContext packContext() {
         return packContext;
+    }
+
+    /**
+     * A scoped event bus for the current pack entry instance.
+     * <p>
+     * Listeners registered here exist only for this pack entry instance, so they can
+     * share state without leaking it.
+     * <p>
+     * Events are fired on this bus before the global and screen event bus.
+     * {@link InitializePackEntryEvent} itself is never posted to this bus.
+     *
+     * @return the event bus for the current pack entry instance
+     */
+    public ScopedEventBus<PackEntryEvent> eventBus() {
+        return eventBus;
     }
 
     private void stackElement(Pos row, int marginRight, LayoutElement element) {
