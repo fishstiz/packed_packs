@@ -1,15 +1,19 @@
 package io.github.fishstiz.packed_packs.impl;
 
 import io.github.fishstiz.packed_packs.PackedPacks;
-import io.github.fishstiz.packed_packs.api.PackedPacksApi;
-import io.github.fishstiz.packed_packs.api.PackedPacksInitializer;
+import io.github.fishstiz.packed_packs.api.*;
 import io.github.fishstiz.packed_packs.platform.Services;
+import net.minecraft.resources.Identifier;
+
+import java.util.List;
+import java.util.function.Consumer;
 
 public final class PackedPacksApiImpl implements PackedPacksApi {
-    private final EventBusImpl eventBus = new EventBusImpl();
+    private final EventBus eventBus;
     private final PreferenceRegistryImpl preferenceRegistry = new PreferenceRegistryImpl();
 
-    private PackedPacksApiImpl() {
+    private PackedPacksApiImpl(EventBus eventBus) {
+        this.eventBus = eventBus;
     }
 
     public static PackedPacksApiImpl getInstance() {
@@ -22,7 +26,7 @@ public final class PackedPacksApiImpl implements PackedPacksApi {
     }
 
     @Override
-    public EventBusImpl eventBus() {
+    public EventBus eventBus() {
         return this.eventBus;
     }
 
@@ -33,7 +37,28 @@ public final class PackedPacksApiImpl implements PackedPacksApi {
         }
 
         static {
-            PackedPacksApiImpl api = new PackedPacksApiImpl();
+            ScopedEventBusImpl<Event> eventBus = new ScopedEventBusImpl<>();
+            PackedPacksApiImpl api = new PackedPacksApiImpl(new EventBus() {
+                @Override
+                public <T extends Event> void register(Class<T> eventClass, Identifier id, Consumer<T> listener) {
+                    eventBus.register(eventClass, id, listener);
+                }
+
+                @Override
+                public <T extends Event> void register(Class<T> eventClass, Identifier id, Identifier loadAfter, Consumer<T> listener) {
+                    eventBus.register(eventClass, id, loadAfter, listener);
+                }
+
+                @Override
+                public <T extends Event> void register(Class<T> eventClass, Identifier id, List<Identifier> loadAfter, Consumer<T> listener) {
+                    eventBus.register(eventClass, id, loadAfter, listener);
+                }
+
+                @Override
+                public <T extends Event> T post(T event) {
+                    return eventBus.post(event);
+                }
+            });
 
             for (PackedPacksInitializer extension : Services.PLATFORM.getModExtensions()) {
                 try {
@@ -45,7 +70,8 @@ public final class PackedPacksApiImpl implements PackedPacksApi {
                     );
                 }
             }
-            api.eventBus.freeze();
+
+            eventBus.freeze();
 
             INSTANCE = api;
         }
