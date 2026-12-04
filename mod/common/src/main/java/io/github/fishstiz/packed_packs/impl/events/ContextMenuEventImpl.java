@@ -2,13 +2,16 @@ package io.github.fishstiz.packed_packs.impl.events;
 
 import io.github.fishstiz.fidgetz.v0.gui.components.FZPopoverMenuItem;
 import io.github.fishstiz.packed_packs.api.Preference;
+import io.github.fishstiz.packed_packs.api.ScopedEventBus;
 import io.github.fishstiz.packed_packs.api.context.PackContext;
 import io.github.fishstiz.packed_packs.api.context.ScreenContext;
 import io.github.fishstiz.packed_packs.api.events.ContextMenuEvent;
+import io.github.fishstiz.packed_packs.api.events.PackEntryEvent;
 import io.github.fishstiz.packed_packs.api.gui.ContextMenuItemSpec;
 import io.github.fishstiz.packed_packs.gui.screens.PackedPacksContext;
 import io.github.fishstiz.packed_packs.impl.gui.ContextMenuItemSpecImpl;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 import java.util.function.Consumer;
@@ -41,9 +44,17 @@ public final class ContextMenuEventImpl<P extends Enum<P>> extends ContextMenuEv
         return delegate;
     }
 
-    public static ContextMenuEventImpl<PackEntry.Pos> postPackEntry(PackedPacksContext context, PackContext packContext) {
+    public static ContextMenuEventImpl<PackEntry.Pos> postPackEntry(
+            PackedPacksContext context,
+            @Nullable ScopedEventBus<PackEntryEvent> eventBus,
+            PackContext packContext
+    ) {
         ContextMenuEventImpl<PackEntry.Pos> delegate = new ContextMenuEventImpl<>(context, PackEntry.Pos.class);
-        context.dispatch(new PackEntry(delegate, packContext));
+        PackEntry event = new PackEntry(delegate, packContext);
+        if (eventBus != null) {
+            event = eventBus.post(event);
+        }
+        context.dispatch(event);
         return delegate;
     }
 
