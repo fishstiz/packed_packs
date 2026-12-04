@@ -1,8 +1,9 @@
 package io.github.fishstiz.packed_packs.api.events;
 
 import io.github.fishstiz.packed_packs.api.Event;
-import io.github.fishstiz.packed_packs.api.EventBus;
+import io.github.fishstiz.packed_packs.api.ScopedEventBus;
 import io.github.fishstiz.packed_packs.api.context.ScreenContext;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.ApiStatus;
 
 import java.util.function.Consumer;
@@ -22,14 +23,13 @@ public abstract sealed class InitializeEvent extends ScreenEvent {
      * Fired on screen {@code init}, before everything else runs.
      */
     public static final class Pre extends InitializeEvent implements Event {
-        private final EventBus eventBus;
-        private final Consumer<Consumer<Post>> postActionCollector;
+        private final ScopedEventBus<ScreenEvent> eventBus;
+        private int afterInitCounter;
 
         @ApiStatus.Internal
-        public Pre(ScreenContext context, EventBus eventBus, Consumer<Consumer<Post>> postActionCollector) {
+        public Pre(ScreenContext context, ScopedEventBus<ScreenEvent> eventBus) {
             super(context);
             this.eventBus = eventBus;
-            this.postActionCollector = postActionCollector;
         }
 
         /**
@@ -45,17 +45,16 @@ public abstract sealed class InitializeEvent extends ScreenEvent {
          *
          * @return the event bus for the current screen instance
          */
-        public EventBus eventBus() {
+        public ScopedEventBus<ScreenEvent> eventBus() {
             return eventBus;
         }
 
         /**
          * Registers a listener for post-initialization.
-         * <p>
-         * Runs before {@link Post} is posted to the event bus.
          */
         public void afterInit(Consumer<Post> listener) {
-            this.postActionCollector.accept(listener);
+            String path = "_api/after_init/%08d".formatted(this.afterInitCounter++);
+            eventBus.register(Post.class, Identifier.fromNamespaceAndPath("packed_packs", path), listener);
         }
     }
 

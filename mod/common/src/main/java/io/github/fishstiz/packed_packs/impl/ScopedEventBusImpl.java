@@ -3,7 +3,7 @@ package io.github.fishstiz.packed_packs.impl;
 import io.github.fishstiz.fidgetz.v0.utils.CollectionUtils;
 import io.github.fishstiz.packed_packs.PackedPacks;
 import io.github.fishstiz.packed_packs.api.Event;
-import io.github.fishstiz.packed_packs.api.EventBus;
+import io.github.fishstiz.packed_packs.api.ScopedEventBus;
 import it.unimi.dsi.fastutil.objects.*;
 import net.minecraft.resources.Identifier;
 
@@ -11,50 +11,54 @@ import java.util.*;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
-public final class EventBusImpl implements EventBus {
-    private Delegate delegate = new Collector();
+public final class ScopedEventBusImpl<S> implements ScopedEventBus<S> {
+    private ScopedEventBus<S> delegate;
 
-    public EventBusImpl() {
+    public ScopedEventBusImpl() {
+        this.delegate = new Collector<>();
     }
 
     @Override
-    public <T extends Event> void register(Class<T> eventClass, Identifier id, Consumer<T> listener) {
+    public <T extends S> void register(Class<T> eventClass, Identifier id, Consumer<T> listener) {
         this.delegate.register(eventClass, id, listener);
     }
 
     @Override
-    public <T extends Event> void register(Class<T> eventClass, Identifier id, Identifier loadAfter, Consumer<T> listener) {
+    public <T extends S> void register(Class<T> eventClass, Identifier id, Identifier loadAfter, Consumer<T> listener) {
         this.delegate.register(eventClass, id, loadAfter, listener);
     }
 
     @Override
-    public <T extends Event> void register(Class<T> eventClass, Identifier id, List<Identifier> loadAfter, Consumer<T> listener) {
+    public <T extends S> void register(Class<T> eventClass, Identifier id, List<Identifier> loadAfter, Consumer<T> listener) {
         this.delegate.register(eventClass, id, loadAfter, listener);
     }
 
     @Override
-    public <T extends Event> T post(T event) {
+    public <T extends S> T post(T event) {
         return this.delegate.post(event);
     }
 
     public void freeze() {
-        this.delegate = new Dispatcher(this.delegate.getEventListeners());
-    }
-
-    interface Delegate extends EventBus {
-        Map<Class<? extends Event>, Consumer<Event>[]> getEventListeners();
-    }
-
-    private static class Collector implements Delegate {
-        private final Map<Class<? extends Event>, Set<Listener<Event>>> eventListeners = new Reference2ReferenceOpenHashMap<>();
-
-        Collector() {
+        if (this.delegate instanceof Collector<S> collector) {
+            this.delegate = new Dispatcher<>(collector);
         }
+    }
 
-        @SuppressWarnings("unchecked")
-        private void register(Class<? extends Event> eventClass, Listener<? extends Event> listener) {
-            Set<Listener<Event>> listeners = this.eventListeners.computeIfAbsent(eventClass, e -> new ObjectOpenHashSet<>());
-            if (!listeners.add((Listener<Event>) listener)) {
+    private static final class Collector<S> implements ScopedEventBus<S> {
+        private final Map<Class<? extends S>, Set<Listener<? extends S>>> eventListeners = new Reference2ReferenceOpenHashMap<>();
+        private final Set<Class<? extends S>> toSort = new ReferenceOpenHashSet<>();
+
+        private <T extends S> void register(Class<T> eventClass, Listener<T> listener) {
+            if (!Event.class.isAssignableFrom(eventClass)) {
+                throw new IllegalArgumentException(eventClass.getName() + " does not implement Event.");
+            }
+
+            Set<Listener<? extends S>> listeners = this.eventListeners.computeIfAbsent(eventClass, e -> new ObjectOpenHashSet<>());
+            if (listeners.add(listener)) {
+                if (listener.dependencies.length > 0) {
+                    toSort.add(eventClass);
+                }
+            } else {
                 PackedPacks.LOGGER.warn(
                         "[packed_packs] Skipping duplicate event listener with id '{}' found for event '{}'",
                         listener.id, eventClass.getName()
@@ -63,45 +67,44 @@ public final class EventBusImpl implements EventBus {
         }
 
         @Override
-        public <T extends Event> void register(Class<T> eventClass, Identifier id, Consumer<T> listener) {
-            this.register(eventClass, new Listener<>(id, listener));
+        public <T extends S> void register(Class<T> eventClass, Identifier id, Consumer<T> listener) {
+            register(eventClass, new Listener<>(id, listener));
         }
 
         @Override
-        public <T extends Event> void register(Class<T> eventClass, Identifier id, Identifier loadAfter, Consumer<T> listener) {
-            this.register(eventClass, new Listener<>(id, listener, loadAfter));
+        public <T extends S> void register(Class<T> eventClass, Identifier id, Identifier loadAfter, Consumer<T> listener) {
+            register(eventClass, new Listener<>(id, listener, loadAfter));
         }
 
         @Override
-        public <T extends Event> void register(Class<T> eventClass, Identifier id, List<Identifier> loadAfter, Consumer<T> listener) {
-            this.register(eventClass, new Listener<>(id, listener, loadAfter.toArray(Identifier[]::new)));
+        public <T extends S> void register(Class<T> eventClass, Identifier id, List<Identifier> loadAfter, Consumer<T> listener) {
+            register(eventClass, new Listener<>(id, listener, loadAfter.toArray(Identifier[]::new)));
         }
 
         @Override
-        public <T extends Event> T post(T event) {
+        public <T extends S> T post(T event) {
             throw new IllegalStateException("Cannot post event while initializing EventBus.");
         }
 
-        @Override
-        public Map<Class<? extends Event>, Consumer<Event>[]> getEventListeners() {
-            if (this.eventListeners.isEmpty()) {
+        @SuppressWarnings("unchecked")
+        public Map<Class<? extends S>, Consumer<? super S>[]> bakeEventListeners() {
+            if (eventListeners.isEmpty()) {
                 return Collections.emptyMap();
             }
 
-            Reference2ReferenceOpenHashMap<Class<? extends Event>, Consumer<Event>[]> bakedMap =
-                    new Reference2ReferenceOpenHashMap<>(this.eventListeners.size(), 0.99f);
+            Reference2ReferenceOpenHashMap<Class<? extends S>, Consumer<? super S>[]> bakedMap =
+                    new Reference2ReferenceOpenHashMap<>(eventListeners.size(), 0.99f);
 
-            for (var entry : this.eventListeners.entrySet()) {
-                Class<? extends Event> eventClass = entry.getKey();
-                Set<Listener<Event>> raw = entry.getValue();
-                List<Listener<Event>> sorted = (raw.size() > 1)
+            for (var entry : eventListeners.entrySet()) {
+                Class<? extends S> eventClass = entry.getKey();
+                Set<Listener<? extends S>> raw = entry.getValue();
+                List<Listener<? extends S>> sorted = (raw.size() > 1 && toSort.contains(eventClass))
                         ? topoSort(raw, Listener::id, Listener::dependencies)
                         : List.copyOf(raw);
 
-                @SuppressWarnings("unchecked")
-                Consumer<Event>[] bakedArray = new Consumer[sorted.size()];
+                Consumer<? super S>[] bakedArray = new Consumer[sorted.size()];
                 for (int i = 0; i < sorted.size(); i++) {
-                    bakedArray[i] = sorted.get(i).consumer();
+                    bakedArray[i] = (Consumer<? super S>) sorted.get(i).consumer();
                 }
 
                 bakedMap.put(eventClass, bakedArray);
@@ -169,26 +172,25 @@ public final class EventBusImpl implements EventBus {
             return orderedList;
         }
 
-
-        record Listener<T extends Event>(Identifier id, Consumer<T> consumer, Identifier... dependencies) {
+        record Listener<T>(Identifier id, Consumer<? super T> consumer, Identifier... dependencies) {
             @Override
             public boolean equals(Object obj) {
                 if (obj == this) return true;
-                return obj instanceof Listener<?> that && this.id.equals(that.id);
+                return obj instanceof Listener<?> that && id.equals(that.id);
             }
 
             @Override
             public int hashCode() {
-                return this.id.hashCode();
+                return id.hashCode();
             }
         }
     }
 
-    private static class Dispatcher implements Delegate {
-        private final Map<Class<? extends Event>, Consumer<Event>[]> eventListeners;
-
-        Dispatcher(Map<Class<? extends Event>, Consumer<Event>[]> eventListeners) {
-            this.eventListeners = eventListeners;
+    private record Dispatcher<S>(
+            Map<Class<? extends S>, Consumer<? super S>[]> eventListeners
+    ) implements ScopedEventBus<S> {
+        public Dispatcher(Collector<S> collector) {
+            this(collector.bakeEventListeners());
         }
 
         private static void throwFrozenError() {
@@ -196,34 +198,29 @@ public final class EventBusImpl implements EventBus {
         }
 
         @Override
-        public <T extends Event> void register(Class<T> eventClass, Identifier id, Consumer<T> listener) {
+        public <T extends S> void register(Class<T> eventClass, Identifier id, Consumer<T> listener) {
             throwFrozenError();
         }
 
         @Override
-        public <T extends Event> void register(Class<T> eventClass, Identifier id, Identifier loadAfter, Consumer<T> listener) {
+        public <T extends S> void register(Class<T> eventClass, Identifier id, Identifier loadAfter, Consumer<T> listener) {
             throwFrozenError();
         }
 
         @Override
-        public <T extends Event> void register(Class<T> eventClass, Identifier id, List<Identifier> loadAfter, Consumer<T> listener) {
+        public <T extends S> void register(Class<T> eventClass, Identifier id, List<Identifier> loadAfter, Consumer<T> listener) {
             throwFrozenError();
         }
 
         @Override
-        public <T extends Event> T post(T event) {
-            Consumer<Event>[] listeners = this.eventListeners.get(event.getClass());
+        public <T extends S> T post(T event) {
+            Consumer<? super S>[] listeners = this.eventListeners.get(event.getClass());
             if (listeners != null) {
-                for (Consumer<Event> listener : listeners) {
+                for (Consumer<? super S> listener : listeners) {
                     listener.accept(event);
                 }
             }
             return event;
-        }
-
-        @Override
-        public Map<Class<? extends Event>, Consumer<Event>[]> getEventListeners() {
-            return this.eventListeners;
         }
     }
 }
