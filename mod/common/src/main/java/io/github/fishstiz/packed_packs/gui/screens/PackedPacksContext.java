@@ -3,9 +3,10 @@ package io.github.fishstiz.packed_packs.gui.screens;
 import io.github.fishstiz.fidgetz.v0.gui.state.FZRef;
 import io.github.fishstiz.fidgetz.v0.utils.GuiHooks;
 import io.github.fishstiz.packed_packs.api.Event;
-import io.github.fishstiz.packed_packs.api.EventBus;
 import io.github.fishstiz.packed_packs.api.Preference;
+import io.github.fishstiz.packed_packs.api.ScopedEventBus;
 import io.github.fishstiz.packed_packs.api.context.ScreenContext;
+import io.github.fishstiz.packed_packs.api.events.ScreenEvent;
 import io.github.fishstiz.packed_packs.api.gui.ContextMenuSink;
 import io.github.fishstiz.packed_packs.config.PackConfigs;
 import io.github.fishstiz.packed_packs.gui.Store;
@@ -55,7 +56,7 @@ public final class PackedPacksContext implements ScreenContext {
     private final PackIconCache iconCache;
     private final Store store;
     private final Consumer<UiEffect> effectHandler;
-    private @Nullable EventBus localEventBus;
+    private @Nullable ScopedEventBus<ScreenEvent> localEventBus;
     private @Nullable List<Path> otherDirectories = null;
 
     public PackedPacksContext(
@@ -92,14 +93,14 @@ public final class PackedPacksContext implements ScreenContext {
         effectHandler.accept(effect);
     }
 
-    public <T extends Event> T dispatch(T event) {
+    public <T extends ScreenEvent & Event> T dispatch(T event) {
         if (this.localEventBus != null) {
             event = this.localEventBus.post(event);
         }
         return PackedPacksApiImpl.getInstance().eventBus().post(event);
     }
 
-    void setLocalEventBus(@Nullable EventBus localEventBus) {
+    void setLocalEventBus(@Nullable ScopedEventBus<ScreenEvent> localEventBus) {
         this.localEventBus = localEventBus;
     }
 

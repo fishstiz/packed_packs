@@ -13,10 +13,7 @@ import io.github.fishstiz.fidgetz.v0.utils.NavigationUtils;
 import io.github.fishstiz.packed_packs.PackedPacks;
 import io.github.fishstiz.packed_packs.api.Event;
 import io.github.fishstiz.packed_packs.api.Preference;
-import io.github.fishstiz.packed_packs.api.events.ClosingEvent;
-import io.github.fishstiz.packed_packs.api.events.ContextMenuEvent;
-import io.github.fishstiz.packed_packs.api.events.InitializeEvent;
-import io.github.fishstiz.packed_packs.api.events.InitializeLayoutEvent;
+import io.github.fishstiz.packed_packs.api.events.*;
 import io.github.fishstiz.packed_packs.compat.minecraftcursor.MinecraftCursor;
 import io.github.fishstiz.packed_packs.config.Config;
 import io.github.fishstiz.packed_packs.config.Preferences;
@@ -28,7 +25,7 @@ import io.github.fishstiz.packed_packs.gui.actions.intents.ProfileIntent;
 import io.github.fishstiz.packed_packs.gui.components.*;
 import io.github.fishstiz.packed_packs.gui.layouts.*;
 import io.github.fishstiz.packed_packs.gui.states.*;
-import io.github.fishstiz.packed_packs.impl.EventBusImpl;
+import io.github.fishstiz.packed_packs.impl.ScopedEventBusImpl;
 import io.github.fishstiz.packed_packs.impl.events.ContextMenuEventImpl;
 import io.github.fishstiz.packed_packs.transform.mixin.PackSelectionModelAccessor;
 import io.github.fishstiz.packed_packs.transform.mixin.PackSelectionScreenAccessor;
@@ -52,7 +49,6 @@ import org.apache.commons.lang3.mutable.MutableObject;
 import org.jetbrains.annotations.Nullable;
 
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
@@ -110,7 +106,7 @@ public class PackedPacksScreen extends FZScreen {
         screen.init();
     }
 
-    private <T extends Event> T postEvent(T event) {
+    private <T extends ScreenEvent & Event> T postEvent(T event) {
         if (!this.preloading) {
             return context.dispatch(event);
         }
@@ -144,20 +140,17 @@ public class PackedPacksScreen extends FZScreen {
         if (this.initialized) return;
 
         context.setLocalEventBus(null);
-        EventBusImpl eventBus = new EventBusImpl();
-        List<Consumer<InitializeEvent.Post>> postActions = new ArrayList<>();
+        ScopedEventBusImpl<ScreenEvent> eventBus = new ScopedEventBusImpl<>();
 
-        postEvent(new InitializeEvent.Pre(context, eventBus, postActions::add));
+        postEvent(new InitializeEvent.Pre(context, eventBus));
         eventBus.freeze();
         context.setLocalEventBus(eventBus);
 
-        super.init();
         context.initializeState();
-
+        super.init();
         this.initialized = true;
 
         InitializeEvent.Post postInit = new InitializeEvent.Post(context);
-        postActions.forEach(listener -> listener.accept(postInit));
         postEvent(postInit);
 
         context.startWatcher();
