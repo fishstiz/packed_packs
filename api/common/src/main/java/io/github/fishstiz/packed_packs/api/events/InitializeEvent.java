@@ -14,7 +14,6 @@ import java.util.function.Consumer;
  * @see Post
  */
 public abstract sealed class InitializeEvent extends ScreenEvent {
-
     InitializeEvent(ScreenContext context) {
         super(context);
     }
@@ -34,11 +33,15 @@ public abstract sealed class InitializeEvent extends ScreenEvent {
         }
 
         /**
-         * The screen event bus is initialized on {@link Pre} and is frozen right after.
+         * A scoped event bus for the current screen instance.
          * <p>
-         * Listeners registered on this event bus only exist for the current screen instance.
+         * Listeners registered here exist only for this screen instance, so they can
+         * share state without resorting to global state.
          * <p>
-         * {@link Pre} listeners are never triggered for this event bus.
+         * The bus is created before {@link Pre} is posted and frozen after.
+         * <p>
+         * Events are fired on this bus before the global event bus.
+         * {@link Pre} itself is never posted to this bus.
          *
          * @return the event bus for the current screen instance
          */
