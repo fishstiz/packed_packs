@@ -20,17 +20,18 @@ public final class JsonLoader {
 
     public static <T> T loadOrDefault(InputStream inputStream, Class<T> clazz, Supplier<T> defaultFactory) {
         try (InputStreamReader reader = new InputStreamReader(inputStream)) {
-            return GSON.fromJson(reader, clazz);
+            T deserialized = GSON.fromJson(reader, clazz);
+            if (deserialized != null) return deserialized;
         } catch (Exception e) {
             PackedPacks.LOGGER.error("[packed_packs] Failed to read object with type '{}'", clazz.getName(), e);
-            return defaultFactory.get();
         }
+        return defaultFactory.get();
     }
 
     public static <T> T loadOrDefault(Path path, Class<T> clazz, Supplier<T> defaultFactory) {
         try {
-            byte[] bytes = Files.readAllBytes(path);
-            return GSON.fromJson(new String(bytes, StandardCharsets.UTF_8), clazz);
+            T deserialized = GSON.fromJson(Files.readString(path), clazz);
+            if (deserialized != null) return deserialized;
         } catch (NoSuchFileException ignored) {
         } catch (Exception e) {
             PackedPacks.LOGGER.error("[packed_packs] Failed to load file at '{}'. ", path, e);
@@ -40,9 +41,8 @@ public final class JsonLoader {
 
     public static <T> T loadOrCreate(Path path, Class<T> clazz, Supplier<T> defaultFactory) {
         try {
-            byte[] bytes = Files.readAllBytes(path);
-            String json = new String(bytes, StandardCharsets.UTF_8);
-            return GSON.fromJson(json, clazz);
+            T deserialized = GSON.fromJson(Files.readString(path), clazz);
+            if (deserialized != null) return deserialized;
         } catch (NoSuchFileException e) {
             T serializable = defaultFactory.get();
             PackedPacks.LOGGER.info("[packed_packs] Creating file at '{}'.", path);
@@ -50,8 +50,9 @@ public final class JsonLoader {
             return serializable;
         } catch (Exception e) {
             PackedPacks.LOGGER.error("[packed_packs] Failed to load file at '{}'. ", path, e);
-            return defaultFactory.get();
         }
+
+        return defaultFactory.get();
     }
 
     public static boolean saveJson(Object serializable, Path path, boolean createDirs) {
