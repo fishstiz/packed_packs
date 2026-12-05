@@ -10,19 +10,22 @@ import io.github.fishstiz.packed_packs.transform.mixin.UtilAccess;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import net.minecraft.ChatFormatting;
-import net.minecraft.util.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.repository.PackDetector;
 import net.minecraft.server.packs.repository.PackSource;
-import net.minecraft.world.level.validation.ForbiddenSymlinkInfo;
+import net.minecraft.util.Util;
+import net.minecraft.world.level.validation.ContentValidationException;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
 import java.io.File;
 import java.io.IOException;
-import java.nio.file.*;
+import java.nio.file.DirectoryStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.*;
 
 public class PackUtil {
@@ -173,7 +176,7 @@ public class PackUtil {
         return previousId.replaceFirst("[^/]+?$", newName);
     }
 
-    public static PathValidationResults validatePaths(List<Path> packs) {
+    public static PathValidationResults validatePaths(List<Path> packs) throws ContentValidationException {
         PackDetector<@NonNull Path> packDetector = new PackDetector<>(Minecraft.getInstance().directoryValidator()) {
             @Override
             protected Path createZipPack(@NonNull Path path) {
@@ -190,7 +193,7 @@ public class PackUtil {
         for (Path path : packs) {
             try {
                 if (!isNonPackDirectory(path)) {
-                    if (validatePath(path, packDetector, results.symlinkWarnings)) {
+                    if (validatePath(path, packDetector)) {
                         results.addValid(path);
                     }
                     continue;
@@ -198,12 +201,14 @@ public class PackUtil {
 
                 try (DirectoryStream<Path> paths = Files.newDirectoryStream(path)) {
                     for (Path child : paths) {
-                        if (validatePath(child, packDetector, results.symlinkWarnings)) {
+                        if (validatePath(child, packDetector)) {
                             results.addValid(path);
                             break;
                         }
                     }
                 }
+            } catch (ContentValidationException e) {
+                throw e;
             } catch (Exception e) {
                 PackedPacks.LOGGER.warn("Failed to check {} for packs", path, e);
             }
@@ -212,8 +217,8 @@ public class PackUtil {
         return results;
     }
 
-    private static boolean validatePath(Path path, PackDetector<@NonNull Path> packDetector, List<ForbiddenSymlinkInfo> symlinkWarnings) throws IOException {
-        Path detectedPack = packDetector.detectPackResources(path, symlinkWarnings);
+    private static boolean validatePath(Path path, PackDetector<@NonNull Path> packDetector) throws IOException, ContentValidationException {
+        Path detectedPack = packDetector.detectPackResources(path);
         if (detectedPack == null) {
             PackedPacks.LOGGER.warn("Path {} does not seem like pack", path);
             return false;
@@ -221,13 +226,9 @@ public class PackUtil {
         return true;
     }
 
-    public record PathValidationResults(
-            List<Path> valid,
-            Set<Path> rejected,
-            List<ForbiddenSymlinkInfo> symlinkWarnings
-    ) {
+    public record PathValidationResults(List<Path> valid, Set<Path> rejected) {
         private PathValidationResults(Collection<Path> packs) {
-            this(new ArrayList<>(packs.size()), new ObjectOpenHashSet<>(packs), new ArrayList<>());
+            this(new ArrayList<>(packs.size()), new ObjectOpenHashSet<>(packs));
         }
 
         private void addValid(Path path) {

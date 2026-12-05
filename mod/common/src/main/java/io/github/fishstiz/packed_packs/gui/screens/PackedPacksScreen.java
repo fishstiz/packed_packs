@@ -47,6 +47,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.validation.ContentValidationException;
 import org.apache.commons.lang3.mutable.MutableObject;
 import org.jspecify.annotations.Nullable;
 
@@ -322,7 +323,7 @@ public class PackedPacksScreen extends FZScreen {
 
                 ribbonOpen.bind("Ribbon", ribbon, (visible, layout) -> {
                     layout.visible(visible);
-                    layout.visitWidgets(widget -> widget.visible = visible);
+                    layout.visitWidgets(widget -> widget.setVisible(visible));
                     body.arrangeElements();
                 });
             }
@@ -524,8 +525,10 @@ public class PackedPacksScreen extends FZScreen {
                         minecraft.gui.setScreen(this);
                         return;
                     }
-                    PackUtil.PathValidationResults results = PackUtil.validatePaths(files);
-                    if (!results.symlinkWarnings().isEmpty()) {
+                    PackUtil.PathValidationResults results;
+                    try {
+                        results = PackUtil.validatePaths(files);
+                    } catch (ContentValidationException e) {
                         minecraft.gui.setScreen(NoticeWithLinkScreen.createPackSymlinkWarningScreen(() -> minecraft.gui.setScreen(this)));
                         return;
                     }
@@ -891,13 +894,13 @@ public class PackedPacksScreen extends FZScreen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
 
         ActiveAction.Dragging dragging = state().value().dragging();
         if (dragging != null) {
             if (!state().value().profiles().isLocked()) {
-                dragActionRenderer.render(dragging, graphics, mouseX, mouseY, partialTick);
+                dragActionRenderer.render(dragging, graphics, graphics.mouseX(), graphics.mouseY(), graphics.partialTicks());
             } else {
                 graphics.requestCursor(CursorTypes.NOT_ALLOWED);
             }

@@ -8,14 +8,13 @@ import io.github.fishstiz.packed_packs.compat.ModIntegration;
 import io.github.fishstiz.packed_packs.config.Config;
 import io.github.fishstiz.packed_packs.gui.components.PreferenceHelper;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.InputWithModifiers;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.resources.Identifier;
-import net.minecraft.server.packs.repository.Pack;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
@@ -54,7 +53,7 @@ public class VTDEditButtonWidget extends AbstractButton implements FZContextMenu
     }
 
     @Override
-    protected void extractContents(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    protected void extractContents(@NonNull GuiGraphicsExtractor graphics) {
         this.active = this.editable.getAsBoolean();
 
         int x = this.getX();
@@ -64,12 +63,12 @@ public class VTDEditButtonWidget extends AbstractButton implements FZContextMenu
         float v = 0.0F;
         if (!this.active) {
             v = PENCIL_SIZE;
-        } else if (isHoveredOrFocused()) {
+        } else if (isHighlighted()) {
             u = PENCIL_SIZE;
         }
 
         graphics.blit(
-                RenderPipelines.GUI_TEXTURED,
+                GuiPipeline.TEXTURED,
                 PENCIL_TEXTURE,
                 x, y,
                 u, v,

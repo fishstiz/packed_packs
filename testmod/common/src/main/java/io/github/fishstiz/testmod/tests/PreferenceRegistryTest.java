@@ -129,7 +129,7 @@ public final class PreferenceRegistryTest {
         }
 
         @Override
-        protected void extractContents(@NonNull GuiGraphicsExtractor guiGraphics, int i, int i1, float v) {
+        protected void extractContents(@NonNull GuiGraphicsExtractor guiGraphics) {
             extractDefaultSprite(guiGraphics);
             extractDefaultLabel(guiGraphics.textRendererForWidget(this, GuiGraphicsExtractor.HoveredTextEffects.NONE));
         }

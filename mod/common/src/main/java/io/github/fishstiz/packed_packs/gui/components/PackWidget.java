@@ -120,10 +120,10 @@ class PackWidget implements Renderable, LayoutElement {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
         GuiGraphicsUtils.texture(graphics, entry.getPackIcon(), x + SPACING, y, ICON_SIZE, ICON_SIZE);
-        nameWidget.extractRenderState(graphics, mouseX, mouseY, partialTick);
-        this.descriptionWidget.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        nameWidget.extractRenderState(graphics);
+        this.descriptionWidget.extractRenderState(graphics);
     }
 
     void checkCompatibility(boolean showWarning) {

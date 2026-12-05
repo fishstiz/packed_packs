@@ -848,7 +848,7 @@ public class PackList extends FZAbstractListWidget<PackList.Entry> implements Fo
         }
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor graphics) {
             init();
             int left = getX();
             int top = getY();
@@ -860,13 +860,13 @@ public class PackList extends FZAbstractListWidget<PackList.Entry> implements Fo
             renderBack(graphics, top, left, width, height);
 
             Objects.requireNonNull(packWidget).checkCompatibility(isHovered() || isFocusedOrSelected());
-            packWidget.extractRenderState(graphics, mouseX, mouseY, partialTick);
+            packWidget.extractRenderState(graphics);
 
             renderSelection(graphics, top, left, width, height);
-            renderWidgetSprites(graphics, innerTop, innerLeft, mouseX, mouseY);
+            renderWidgetSprites(graphics, innerTop, innerLeft, graphics.mouseX(), graphics.mouseY());
 
             for (Renderable renderable : this.renderables) {
-                renderable.extractRenderState(graphics, mouseX, mouseY, partialTick);
+                renderable.extractRenderState(graphics);
             }
 
             if (devMenu != null) {
@@ -1075,7 +1075,7 @@ public class PackList extends FZAbstractListWidget<PackList.Entry> implements Fo
                 }
             }
             if (recallWidget != null) {
-                recallWidget.visible = isUnlocked();
+                recallWidget.setVisible(isUnlocked());
             }
         }
 

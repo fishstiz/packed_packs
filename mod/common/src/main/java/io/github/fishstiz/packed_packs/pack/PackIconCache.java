@@ -4,11 +4,11 @@ import com.google.common.hash.Hashing;
 import com.mojang.blaze3d.platform.NativeImage;
 import io.github.fishstiz.packed_packs.PackedPacks;
 import io.github.fishstiz.packed_packs.util.PackUtil;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
 import net.minecraft.client.renderer.texture.TextureManager;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackMetadataResources;
-import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.resources.IoSupplier;
 import net.minecraft.util.Util;
 import org.jspecify.annotations.NonNull;
@@ -65,8 +65,8 @@ public class PackIconCache {
                 IoSupplier<@NonNull InputStream> iconIoSupplier = packResources.getRootResource(PackUtil.ICON_FILENAME);
                 if (iconIoSupplier == null) return null;
 
-                try (InputStream iconStream = iconIoSupplier.get()) {
-                    return NativeImage.read(iconStream);
+                try (InputStream iconStream = iconIoSupplier.get(); NativeImage image = NativeImage.read(iconStream)) {
+                    return image;
                 }
             } catch (Exception e) {
                 if (!(e instanceof NoSuchFileException)) {
@@ -74,10 +74,10 @@ public class PackIconCache {
                 }
                 return null;
             }
-        }, Util.backgroundExecutor()).thenApplyAsync(nativeImage -> {
-            if (nativeImage == null) return null;
+        }, Util.backgroundExecutor()).thenApplyAsync(image -> {
+            if (image == null) return null;
             Identifier icon = Identifier.withDefaultNamespace(hashIconName(pack.id()));
-            this.textureManager.register(icon, new DynamicTexture(icon::toString, nativeImage));
+            this.textureManager.registerProvider(icon, new ExternalTextureProvider(TextureResources.from2dImage(icon::toString, image)));
             return icon;
         }, this.mainThreadExecutor);
     }

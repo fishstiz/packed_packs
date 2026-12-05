@@ -85,9 +85,9 @@ public class PreferenceHelper extends WrappedComponent implements FZContextMenu.
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractWidgetRenderState(graphics, mouseX, mouseY, partialTick);
-        if (get().visible) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
+        super.extractWidgetRenderState(graphics);
+        if (get().isVisible()) {
             extractOverlay(graphics, preference, getX(), getY(), getWidth(), getHeight());
         }
     }

@@ -52,7 +52,7 @@ public class RespackoptsWidget extends AbstractButton implements FZContextMenu.S
     }
 
     @Override
-    protected void extractContents(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    protected void extractContents(@NonNull GuiGraphicsExtractor graphics) {
         int width = this.wrapped.getWidth(this.model);
         int height = this.wrapped.getHeight(this.model, this.container.getHeight());
         int marginRight = this.wrapped.getXMargin(this.model);
@@ -62,7 +62,8 @@ public class RespackoptsWidget extends AbstractButton implements FZContextMenu.S
         this.setX((this.container.getX() + this.container.getWidth()) - width - marginRight);
         this.setY(this.container.getY() + (this.container.getHeight() - height) / 2);
 
-        this.wrapped.extractRenderState(this.model, graphics, this.getX(), this.getY(), isHoveredOrFocused(), partialTick);
+        // please mr libjf, don't remove delta ticks param in 26.4. at least add a convenient overload for stability 🙏
+        this.wrapped.extractRenderState(this.model, graphics, this.getX(), this.getY(), isHighlighted(), graphics.partialTicks());
 
         if (Config.get().isDevMode()) {
             PreferenceHelper.extractOverlay(graphics, preference, getX(), getY(), getWidth(), getHeight());

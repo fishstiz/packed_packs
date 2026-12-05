@@ -16,11 +16,11 @@ public class TestFeatureRendererCoordinator implements Renderable {
     }
 
     @Override
-    public void extractRenderState(@NonNull GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(@NonNull GuiGraphicsExtractor guiGraphics) {
         int y = 0;
 
         for (TestFeatureRenderer renderer : renderers) {
-            y = renderer.render(guiGraphics, mouseX, mouseY, y, partialTick);
+            y = renderer.render(guiGraphics, guiGraphics.mouseX(), guiGraphics.mouseY(), y, guiGraphics.partialTicks());
         }
     }
 }

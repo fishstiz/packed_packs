@@ -32,7 +32,7 @@ class PackedPacksScreenProcessor extends ScreenProcessor<PackedPacksScreen> {
     @Override
     protected boolean handleComponentButtonOverride(ControllerEntity controller) {
         if (ControlifyBindings.GUI_BACK.on(controller).guiPressed().get()) {
-            screen.keyPressed(new KeyEvent(InputConstants.KEY_ESCAPE, SDLScancode.SDL_SCANCODE_ESCAPE, 0));
+            screen.keyPressed(new KeyEvent(InputConstants.KEY_ESCAPE, SDLScancode.SDL_SCANCODE_ESCAPE, 0, false));
             return true;
         }
 

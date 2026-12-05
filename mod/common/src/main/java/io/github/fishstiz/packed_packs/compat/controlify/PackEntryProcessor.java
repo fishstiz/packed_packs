@@ -27,7 +27,7 @@ class PackEntryProcessor implements ComponentProcessor {
             return false;
         }
         if (ControlifyBindings.GUI_PRESS.on(controller).guiPressed().get()) {
-            entry.keyPressed(new KeyEvent(InputConstants.KEY_SPACE, InputConstants.KEYCODE_SPACE, 0));
+            entry.keyPressed(new KeyEvent(InputConstants.KEY_SPACE, InputConstants.KEYCODE_SPACE, 0, false));
             return true;
         }
 

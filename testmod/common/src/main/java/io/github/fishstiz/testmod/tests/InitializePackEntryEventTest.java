@@ -24,7 +24,7 @@ import java.util.List;
 
 public final class InitializePackEntryEventTest {
     private static Button createButton(String message) {
-        return Button.builder(Component.literal(message), btn -> TestMod.LOGGER.info(message))
+        return Button.builder(Component.literal(message), _ -> TestMod.LOGGER.info(message))
                 .size(30, 20)
                 .build();
     }
@@ -58,7 +58,7 @@ public final class InitializePackEntryEventTest {
                         event.addDetachedWidget(container -> {
                             var widget = new AbstractButton(0, 0, 60, 16, Component.literal("DETACHED WIDGET")) {
                                 @Override
-                                protected void extractContents(@NonNull GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+                                protected void extractContents(@NonNull GuiGraphicsExtractor guiGraphics) {
                                     int height = getHeight();
                                     int x = container.getX() + 36;
                                     int y = (container.getY() + container.getHeight()) - height;
@@ -149,7 +149,7 @@ public final class InitializePackEntryEventTest {
 
     private record AnchorRenderer(LayoutElement container, List<AbstractWidget> widgets) implements Renderable {
         @Override
-        public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor graphics) {
             for (AbstractWidget widget : widgets) {
                 int wx = widget.getX();
                 int wy = widget.getY();

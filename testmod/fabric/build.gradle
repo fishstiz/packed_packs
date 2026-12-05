@@ -43,10 +43,10 @@ loom {
 
         client {
             client()
-            setConfigName('Fabric Client Test')
-            ideConfigGenerated(true)
-            runDir('run/testmod')
-            vmArgs("-Dpacked_packs.debug", "-Dfidgetz.debug")
+            getDisplayName().set("Fabric Client Test")
+            getGenerateRunConfig().set(true)
+            getRunDirectory().set(file("run/testmod"))
+            getJvmArguments().addAll("-Dpacked_packs.debug", "-Dfidgetz.debug")
         }
     }
 }

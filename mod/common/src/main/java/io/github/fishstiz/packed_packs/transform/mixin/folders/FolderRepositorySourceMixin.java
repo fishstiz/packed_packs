@@ -15,10 +15,12 @@ import net.minecraft.server.packs.repository.FolderRepositorySource;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackDetector;
 import net.minecraft.world.level.validation.DirectoryValidator;
-import net.minecraft.world.level.validation.ForbiddenSymlinkInfo;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
-import org.spongepowered.asm.mixin.*;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Coerce;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -28,7 +30,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
@@ -51,12 +52,11 @@ public abstract class FolderRepositorySourceMixin {
 
     @WrapOperation(method = "discoverPacks", at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/server/packs/repository/FolderRepositorySource$FolderPackDetector;detectPackResources(Ljava/nio/file/Path;Ljava/util/List;)Ljava/lang/Object;"
+            target = "Lnet/minecraft/server/packs/repository/FolderRepositorySource$FolderPackDetector;detectPackResources(Ljava/nio/file/Path;)Ljava/lang/Object;"
     ))
     private static @Nullable Object discoverNestedPacks(
             @Coerce PackDetector<Pack.ResourcesSupplier> instance,
             Path path,
-            List<ForbiddenSymlinkInfo> list,
             Operation<Pack.ResourcesSupplier> original,
             @Local(argsOnly = true) DirectoryValidator validator,
             @Local(argsOnly = true) BiConsumer<Path, Pack.ResourcesSupplier> output,
@@ -91,7 +91,7 @@ public abstract class FolderRepositorySourceMixin {
             return null;
         }
 
-        return original.call(instance, path, list);
+        return original.call(instance, path);
     }
 
     @WrapOperation(method = "discoverPacks", at = @At(

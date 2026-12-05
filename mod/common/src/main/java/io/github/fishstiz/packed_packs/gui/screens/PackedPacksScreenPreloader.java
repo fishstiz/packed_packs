@@ -65,8 +65,8 @@ public class PackedPacksScreenPreloader implements Renderable {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-        if (!preloaded && widget.isHoveredOrFocused()) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        if (!preloaded && widget.isHighlighted()) {
             preload();
         }
     }

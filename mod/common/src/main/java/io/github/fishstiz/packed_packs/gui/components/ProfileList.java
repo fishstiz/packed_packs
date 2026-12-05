@@ -193,7 +193,7 @@ public class ProfileList extends FZAbstractListWidget<ProfileList.Entry> impleme
         for (int i = 0; i < entries.size(); i++) {
             Entry entry = entries.get(i);
             if (entry != dragged && (i < start || i >= end) && entry.getRectangle().overlaps(bounds)) {
-                entry.extractRenderState(graphics, -1, -1, partialTick);
+                entry.extractRenderState(graphics);
             }
         }
 
@@ -203,14 +203,14 @@ public class ProfileList extends FZAbstractListWidget<ProfileList.Entry> impleme
         for (int i = start; i < end; i++) {
             Entry entry = entries.get(i);
             if (entry.getRectangle().overlaps(shiftedBounds)) {
-                entry.extractRenderState(graphics, -1, -1, partialTick);
+                entry.extractRenderState(graphics);
             }
         }
         graphics.pose().popMatrix();
 
         graphics.pose().pushMatrix();
         graphics.pose().translate(0, draggedTop(dragged, mouseY) - dragged.getY());
-        dragged.extractRenderState(graphics, -1, -1, partialTick);
+        dragged.extractRenderState(graphics);
         graphics.pose().popMatrix();
 
         graphics.requestCursor(CursorTypes.RESIZE_NS);
@@ -220,7 +220,8 @@ public class ProfileList extends FZAbstractListWidget<ProfileList.Entry> impleme
     protected void extractEntriesRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         if (dragged != null && getFocused() == dragged) {
             setHovered(null);
-            extractDraggedRenderState(dragged, graphics, mouseY, partialTick);
+            Entry draggedEntry = dragged;
+            graphics.extractWithoutMouse(() -> extractDraggedRenderState(draggedEntry, graphics, mouseY, partialTick));
         } else {
             super.extractEntriesRenderState(graphics, mouseX, mouseY, partialTick);
         }
@@ -448,9 +449,9 @@ public class ProfileList extends FZAbstractListWidget<ProfileList.Entry> impleme
         }
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor graphics) {
             for (AbstractWidget child : children) {
-                child.extractRenderState(graphics, mouseX, mouseY, partialTick);
+                child.extractRenderState(graphics);
             }
 
             if (this.dragHandle.isActive() && this.dragHandle.isHovered()) {

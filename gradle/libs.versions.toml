@@ -1,15 +1,15 @@
 [versions]
-fidgetz = "0.7.5+26.3"
+fidgetz = "0.7.5+26.4"
 
 [libraries]
-mixin = { module = "org.spongepowered:mixin", version = "0.8.7" }
+mixin = { module = "net.fabricmc:sponge-mixin", version = "0.17.3+mixin.0.8.7" }
 mixin-extras = { module = "io.github.llamalad7:mixinextras-common", version = "0.5.0" }
 
 fidgetz-common = { module = "io.github.fishstiz.fidgetz:fidgetz-common", version.ref = "fidgetz" }
 fidgetz-fabric = { module = "io.github.fishstiz.fidgetz:fidgetz-fabric", version.ref = "fidgetz" }
 fidgetz-neoforge = { module = "io.github.fishstiz.fidgetz:fidgetz-neoforge", version.ref = "fidgetz" }
 
-modmenu = { module = "com.terraformersmc:modmenu", version = "21.0.0-beta.1" }
+modmenu = { module = "com.terraformersmc:modmenu", version = "22.0.0-beta.1" }
 
 resourcify = { module = "maven.modrinth:resourcify", version = "mrfZqvOq" }
 polytone = { module = "maven.modrinth:polytone", version = "4TzQaJSC" }

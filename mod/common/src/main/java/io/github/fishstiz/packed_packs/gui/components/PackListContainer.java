@@ -178,10 +178,10 @@ public class PackListContainer extends AbstractWidget implements FocusPathProvid
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        packList.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
+        packList.extractRenderState(graphics);
         if (this.folder != null) {
-            this.folder.extractRenderState(graphics, mouseX, mouseY, partialTick);
+            this.folder.extractRenderState(graphics);
         }
     }
 
@@ -502,12 +502,12 @@ public class PackListContainer extends AbstractWidget implements FocusPathProvid
         }
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-            if (isMouseOver(mouseX, mouseY)) {
+        public void extractRenderState(GuiGraphicsExtractor graphics) {
+            if (isMouseOver(graphics.mouseX(), graphics.mouseY())) {
                 graphics.requestCursor(CursorType.DEFAULT);
             }
             for (Renderable renderable : this.renderables) {
-                renderable.extractRenderState(graphics, mouseX, mouseY, partialTick);
+                renderable.extractRenderState(graphics);
             }
         }
 
