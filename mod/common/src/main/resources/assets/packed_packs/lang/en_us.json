@@ -22,6 +22,8 @@
   "packed_packs.profile.unnamed": "Unnamed Profile",
   "packed_packs.profile.edit": "Edit Profile Name",
   "packed_packs.profile.copy": "Copy",
+  "packed_packs.profile.archive": "Archive",
+  "packed_packs.profile.archive.info": "Archive Profile",
   "packed_packs.profile.delete": "Delete",
   "packed_packs.profile.delete.info": "Delete Profile",
   "packed_packs.profile.default.set": "Set as Default",

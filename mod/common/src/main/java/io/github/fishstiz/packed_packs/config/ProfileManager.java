@@ -21,6 +21,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import static io.github.fishstiz.packed_packs.config.JsonLoader.loadOrDefault;
 import static io.github.fishstiz.packed_packs.config.JsonLoader.saveJson;
@@ -106,7 +107,10 @@ public final class ProfileManager {
         }
 
         CompletableFuture.allOf(futures.toArray(CompletableFuture[]::new)).join();
-        return CollectionUtils.map(futures, CompletableFuture::join, ObjectArrayList::new);
+        return futures.stream()
+                .map(CompletableFuture::join)
+                .filter(profile -> !profile.isInactive())
+                .collect(Collectors.toCollection(ObjectArrayList::new));
     }
 
     private static @Nullable Profile getProfile(String id, PackType type) {
@@ -220,13 +224,16 @@ public final class ProfileManager {
     }
 
     public boolean save(Profile profile) {
+        if (profile.temp && profile.isInactive()) {
+            return false;
+        }
         if (profile.getName().isBlank()) {
             rename(profile, sanitizeName(profile.getId()));
         }
         if (profile.temp) {
             profile.id = findAvailableId(getProfileDir(this.packType), sanitizeName(profile.getName()));
         }
-        if (saveJson(profile, getFile(this.packType, profile.getId()))) {
+        if (saveJson(profile, getFile(this.packType, profile.getId())) && !profile.isInactive()) {
             profile.temp = false;
             Map<String, Profile> map = this.profiles;
             if (map != null) map.putIfAbsent(profile.getId(), profile);
@@ -259,10 +266,15 @@ public final class ProfileManager {
         this.lastViewed = profile;
     }
 
-    public boolean delete(Profile profile) {
+    public boolean delete(Profile profile, boolean archive) {
         Path file = getFile(this.packType, profile.getId());
         try {
-            Files.deleteIfExists(file);
+            if (archive) {
+                profile.markInactive();
+                save(profile);
+            } else {
+                Files.deleteIfExists(file);
+            }
 
             Config.Packs config = Config.packs(this.packType);
             DevConfig.Packs metaConfig = DevConfig.packs(this.packType);
