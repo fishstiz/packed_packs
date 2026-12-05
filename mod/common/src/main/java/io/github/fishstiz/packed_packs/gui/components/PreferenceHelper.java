@@ -99,4 +99,9 @@ public class PreferenceHelper extends WrappedComponent implements FZContextMenu.
             collector.addEntry(createEntry(preference, label));
         }
     }
+
+    @Override
+    public boolean isMouseOver(double mouseX, double mouseY) {
+        return visible && active && super.isMouseOver(mouseX, mouseY);
+    }
 }
