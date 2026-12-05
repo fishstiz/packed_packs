@@ -16,7 +16,7 @@ public sealed interface ProfileIntent extends Intent {
         }
     }
 
-    record Delete(Profile profile) implements ProfileIntent {
+    record Delete(Profile profile, boolean archive) implements ProfileIntent {
     }
 
     record CopySelected() implements ProfileIntent {

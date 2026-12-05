@@ -336,10 +336,16 @@ public class ProfileList extends FZAbstractListWidget<ProfileList.Entry> impleme
             addChild(layout.child(FZIconButton.builder()
                     .square()
                     .id("DeleteButton")
-                    .message(Component.translatable("packed_packs.profile.delete"))
-                    .tooltip(deleteActive ? Component.translatable("packed_packs.profile.delete.info") : null)
-                    .icon(getDeleteIcon(isDefault, isLocked))
-                    .onPress(() -> dispatcher.accept(new ProfileIntent.Delete(profile)))
+                    .message(devMode
+                            ? Component.translatable("packed_packs.profile.archive")
+                            : Component.translatable("packed_packs.profile.delete")
+                    )
+                    .tooltip(!deleteActive ? null : devMode
+                            ? Component.translatable("packed_packs.profile.archive.info")
+                            : Component.translatable("packed_packs.profile.delete.info")
+                    )
+                    .icon(createDeleteIcon(isDefault, isLocked, devMode))
+                    .onPress(() -> dispatcher.accept(new ProfileIntent.Delete(profile, devMode)))
                     .active(deleteActive)
                     .build()));
 
@@ -424,11 +430,13 @@ public class ProfileList extends FZAbstractListWidget<ProfileList.Entry> impleme
             dispatcher.accept(new ProfileIntent.ToggleLock(profile));
         }
 
-        private static WidgetElements getDeleteIcon(boolean isDefault, boolean isLocked) {
+        private static WidgetElements createDeleteIcon(boolean isDefault, boolean isLocked, boolean devMode) {
             if (isDefault) {
                 return new WidgetElements(STAR_SPRITE, 16, 16);
             } else if (isLocked) {
                 return new WidgetElements(LOCK_SPRITE_DISABLED, 20, 20);
+            } else if (devMode) {
+                return new WidgetElements(PackedPacks.id("icon/box_archive"), 16, 16);
             } else {
                 return new WidgetElements(TRASH_SPRITE, 16, 16);
             }
