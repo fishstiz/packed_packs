@@ -16,13 +16,14 @@ public final class Profile {
     private boolean locked = false;
     private String name;
     private String description = "";
+    private boolean inactive;
     private Map<String, PackOverride> overrides = new Object2ObjectOpenHashMap<>();
     private Set<String> packIds = new ObjectLinkedOpenHashSet<>();
     transient String id;
     transient boolean temp = false;
     transient int overrideGen;
 
-    @SuppressWarnings("unused")
+    @SuppressWarnings("unused") // for deserialization
     private Profile() {
         this.id = "";
         this.name = "";
@@ -139,8 +140,16 @@ public final class Profile {
         return this;
     }
 
+    boolean isInactive() {
+        return this.inactive;
+    }
+
+    void markInactive() {
+        this.inactive = true;
+    }
+
     public boolean isLocked() {
-        return this.locked;
+        return this.locked || isInactive();
     }
 
     public @Nullable PackOverride getOverrides(String packId) {
