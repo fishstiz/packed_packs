@@ -121,7 +121,7 @@ public class PackedPacksScreen extends FZScreen {
                 lastPath.applyFocus(true);
             }
 
-            context.initializeState();
+            context.initializeState(false);
             context.reload();
             context.startWatcher();
         }
@@ -139,19 +139,10 @@ public class PackedPacksScreen extends FZScreen {
     protected void init() {
         if (this.initialized) return;
 
-        context.setLocalEventBus(null);
-        ScopedEventBusImpl<ScreenEvent> eventBus = new ScopedEventBusImpl<>();
-
-        postEvent(new InitializeEvent.Pre(context, eventBus));
-        eventBus.freeze();
-        context.setLocalEventBus(eventBus);
-
-        context.initializeState();
+        context.initializeState(!this.preloading);
         super.init();
         this.initialized = true;
-
-        InitializeEvent.Post postInit = new InitializeEvent.Post(context);
-        postEvent(postInit);
+        postEvent(new InitializeEvent.Post(context));
 
         context.startWatcher();
     }
