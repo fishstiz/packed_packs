@@ -7,6 +7,7 @@ import io.github.fishstiz.packed_packs.api.Preference;
 import io.github.fishstiz.packed_packs.api.ScopedEventBus;
 import io.github.fishstiz.packed_packs.api.context.ScreenContext;
 import io.github.fishstiz.packed_packs.api.events.ScreenEvent;
+import io.github.fishstiz.packed_packs.api.events.WatchEvent;
 import io.github.fishstiz.packed_packs.api.gui.ContextMenuSink;
 import io.github.fishstiz.packed_packs.config.PackConfigs;
 import io.github.fishstiz.packed_packs.gui.Store;
@@ -166,7 +167,7 @@ public final class PackedPacksContext implements ScreenContext {
         List<Path> directories = new ArrayList<>(otherSources.size() + 1);
         directories.add(packDir);
         directories.addAll(otherSources);
-        store.startWatcher(this, directories, this::dispatch);
+        store.startWatcher(directories, path -> !dispatch(new WatchEvent(this, path)).isCanceled());
     }
 
     void stopWatcher() {

@@ -36,7 +36,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import java.util.function.Function;
-import java.util.function.UnaryOperator;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -670,10 +670,10 @@ public class Store implements FZRef<PackedPacksState> {
         );
     }
 
-    public void startWatcher(ScreenContext context, List<Path> directories, UnaryOperator<WatchEvent> eventHandler) {
+    public void startWatcher(List<Path> directories, Predicate<Path> shouldRefresh) {
         if (this.watcher == null) {
             PackWatcher watcher = new PackWatcher(directories, path -> {
-                if (!eventHandler.apply(new WatchEvent(context, path)).isCanceled()) {
+                if (shouldRefresh.test(path)) {
                     refreshRepository();
                 }
             });
