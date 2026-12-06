@@ -11,8 +11,10 @@
 
 **Packed Packs API**
 
-- Added a scoped event bus to `InitializeEvent.Pre` accessed with `InitializeEvent.Pre#eventBus`. It should only persist
-  for the lifetime of the screen instance or until it's replaced when the event is fired again.
-    - **Note**: This allows state to be initialized and shared across multiple `ScreenEvent` listeners (registered on
-      the scoped event bus) without having to leak said state.
-- Added a scoped event bus to `InitializePackEntryEvent`.
+- Added scoped event buses to `InitializeEvent.Pre`.
+    - `InitializeEvent.Pre#firstInit(Consumer<ScopedEventBus> initializer)` -- listeners registered here should only
+      persist for the lifetime of the screen instance.
+    - `InitializeEvent.Pre#eventBus` -- listeners registered here should only persist for the lifetime of the screen
+      instance or until it's reinitialized.
+    - **Note**: This allows state to be initialized and shared across multiple `ScreenEvent` listeners without leaking
+      said state.
