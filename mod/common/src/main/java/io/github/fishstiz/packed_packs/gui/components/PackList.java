@@ -7,11 +7,9 @@ import io.github.fishstiz.fidgetz.v0.gui.renderables.RenderableRectangle;
 import io.github.fishstiz.fidgetz.v0.gui.renderables.Renderables;
 import io.github.fishstiz.fidgetz.v0.utils.CollectionUtils;
 import io.github.fishstiz.fidgetz.v0.utils.NavigationUtils;
-import io.github.fishstiz.packed_packs.api.ScopedEventBus;
 import io.github.fishstiz.packed_packs.api.context.PackContext;
 import io.github.fishstiz.packed_packs.api.events.ContextMenuEvent;
 import io.github.fishstiz.packed_packs.api.events.InitializePackEntryEvent;
-import io.github.fishstiz.packed_packs.api.events.PackEntryEvent;
 import io.github.fishstiz.packed_packs.api.gui.ElementSink;
 import io.github.fishstiz.packed_packs.compat.minecraftcursor.MinecraftCursor;
 import io.github.fishstiz.packed_packs.config.Preferences;
@@ -22,7 +20,6 @@ import io.github.fishstiz.packed_packs.gui.screens.PackedPacksContext;
 import io.github.fishstiz.packed_packs.gui.states.ActiveAction;
 import io.github.fishstiz.packed_packs.gui.states.PackListComputed;
 import io.github.fishstiz.packed_packs.gui.states.PackListKey;
-import io.github.fishstiz.packed_packs.impl.ScopedEventBusImpl;
 import io.github.fishstiz.packed_packs.impl.events.ContextMenuEventImpl;
 import io.github.fishstiz.packed_packs.pack.PackNode;
 import io.github.fishstiz.packed_packs.util.Colors;
@@ -1128,7 +1125,6 @@ public class PackList extends FZAbstractListWidget<PackList.Entry> implements Fo
 
     public class LeafEntry extends Entry implements PackContext {
         private final Pack exposed;
-        private @Nullable ScopedEventBus<PackEntryEvent> eventBus;
 
         LeafEntry(PackListComputed.Entry state, Pack pack, int index) {
             super(state, index);
@@ -1154,23 +1150,17 @@ public class PackList extends FZAbstractListWidget<PackList.Entry> implements Fo
         protected void buildWidgets() {
             super.buildWidgets();
 
-            ScopedEventBusImpl<PackEntryEvent> eventBus = new ScopedEventBusImpl<>();
-
             context.dispatch(new InitializePackEntryEvent(
-                    eventBus,
                     context,
                     this,
                     Objects.requireNonNull(packWidget),
                     this
             ));
-
-            eventBus.freeze();
-            this.eventBus = eventBus;
         }
 
         @Override
         public void updateContextEntries(double x, double y, FZContextMenu.Collector collector) {
-            var extensions = ContextMenuEventImpl.postPackEntry(context, eventBus, this);
+            var extensions = ContextMenuEventImpl.postPackEntry(context, this);
             updateContextEntries(collector, x, y, extensions::entries);
         }
 
