@@ -6,6 +6,7 @@ import io.github.fishstiz.packed_packs.api.Event;
 import io.github.fishstiz.packed_packs.api.Preference;
 import io.github.fishstiz.packed_packs.api.ScopedEventBus;
 import io.github.fishstiz.packed_packs.api.context.ScreenContext;
+import io.github.fishstiz.packed_packs.api.events.InitializeEvent;
 import io.github.fishstiz.packed_packs.api.events.ScreenEvent;
 import io.github.fishstiz.packed_packs.api.events.WatchEvent;
 import io.github.fishstiz.packed_packs.api.gui.ContextMenuSink;
@@ -16,6 +17,7 @@ import io.github.fishstiz.packed_packs.gui.actions.intents.Intent;
 import io.github.fishstiz.packed_packs.gui.components.PreferenceHelper;
 import io.github.fishstiz.packed_packs.gui.states.PackedPacksState;
 import io.github.fishstiz.packed_packs.impl.PackedPacksApiImpl;
+import io.github.fishstiz.packed_packs.impl.ScopedEventBusImpl;
 import io.github.fishstiz.packed_packs.impl.gui.ContextMenuItemSpecImpl;
 import io.github.fishstiz.packed_packs.pack.PackIconCache;
 import io.github.fishstiz.packed_packs.pack.PackNodeRepository;
@@ -57,7 +59,8 @@ public final class PackedPacksContext implements ScreenContext {
     private final PackIconCache iconCache;
     private final Store store;
     private final Consumer<UiEffect> effectHandler;
-    private @Nullable ScopedEventBus<ScreenEvent> localEventBus;
+    private @Nullable ScopedEventBus<ScreenEvent> screenEventBus;
+    private @Nullable ScopedEventBus<ScreenEvent> initEventBus;
     private @Nullable List<Path> otherDirectories = null;
 
     public PackedPacksContext(
@@ -95,17 +98,36 @@ public final class PackedPacksContext implements ScreenContext {
     }
 
     public <T extends ScreenEvent & Event> T dispatch(T event) {
-        if (this.localEventBus != null) {
-            event = this.localEventBus.post(event);
+        if (this.initEventBus != null) {
+            event = this.initEventBus.post(event);
+        }
+        if (this.screenEventBus != null) {
+            event = this.screenEventBus.post(event);
         }
         return PackedPacksApiImpl.getInstance().eventBus().post(event);
     }
 
-    void setLocalEventBus(@Nullable ScopedEventBus<ScreenEvent> localEventBus) {
-        this.localEventBus = localEventBus;
-    }
+    void initializeState(boolean dispatch) {
+        if (dispatch) {
+            ScopedEventBusImpl<ScreenEvent> screenEventBus = null;
+            ScopedEventBusImpl<ScreenEvent> initEventBus = new ScopedEventBusImpl<>();
 
-    void initializeState() {
+            this.initEventBus = null;
+            if (this.screenEventBus == null) {
+                screenEventBus = new ScopedEventBusImpl<>();
+            }
+
+            dispatch(new InitializeEvent.Pre(this, screenEventBus, initEventBus));
+
+            if (screenEventBus != null) {
+                screenEventBus.freeze();
+                this.screenEventBus = screenEventBus;
+            }
+
+            initEventBus.freeze();
+            this.initEventBus = initEventBus;
+        }
+
         store.initializeState();
         this.otherDirectories = null;
     }
