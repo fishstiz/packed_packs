@@ -44,16 +44,9 @@ public final class ContextMenuEventImpl<P extends Enum<P>> extends ContextMenuEv
         return delegate;
     }
 
-    public static ContextMenuEventImpl<PackEntry.Pos> postPackEntry(
-            PackedPacksContext context,
-            @Nullable ScopedEventBus<PackEntryEvent> eventBus,
-            PackContext packContext
-    ) {
+    public static ContextMenuEventImpl<PackEntry.Pos> postPackEntry(PackedPacksContext context, PackContext packContext) {
         ContextMenuEventImpl<PackEntry.Pos> delegate = new ContextMenuEventImpl<>(context, PackEntry.Pos.class);
         PackEntry event = new PackEntry(delegate, packContext);
-        if (eventBus != null) {
-            event = eventBus.post(event);
-        }
         context.dispatch(event);
         return delegate;
     }
