@@ -53,12 +53,54 @@ public final class InitializeLayoutEvent extends ScreenEvent implements Event {
     }
 
     /**
-     * Adds an element into the layout at the specified position.
+     * Adds a widget into the layout at the specified position.
      * <p>
      * Elements are automatically positioned within their respective target areas.
      */
     public void addWidget(Pos position, AbstractWidget element) {
         this.widgets.computeIfAbsent(position, p -> new ArrayList<>()).add(element);
+    }
+
+    /**
+     * Adds a widget at {@link Pos#AFTER_TITLE}
+     */
+    public void addAfterTitle(AbstractWidget element) {
+        addWidget(Pos.AFTER_TITLE, element);
+    }
+
+    /**
+     * Adds a widget at {@link Pos#BEFORE_FOOTER}
+     */
+    public void addBeforeFooter(AbstractWidget element) {
+        addWidget(Pos.BEFORE_FOOTER, element);
+    }
+
+    /**
+     * Adds a widget at {@link Pos#AFTER_FOOTER}
+     */
+    public void addAfterFooter(AbstractWidget element) {
+        addWidget(Pos.AFTER_FOOTER, element);
+    }
+
+    /**
+     * Adds a widget at {@link Pos#AFTER_LEFT_FOOTER}
+     */
+    public void addAfterLeftFooter(AbstractWidget element) {
+        addWidget(Pos.AFTER_LEFT_FOOTER, element);
+    }
+
+    /**
+     * Adds a widget at {@link Pos#BEFORE_RIGHT_FOOTER}
+     */
+    public void addBeforeRightFooter(AbstractWidget element) {
+        addWidget(Pos.BEFORE_RIGHT_FOOTER, element);
+    }
+
+    /**
+     * Adds a widget at {@link Pos#BETWEEN_RIGHT_FOOTER}
+     */
+    public void addBetweenRightFooter(AbstractWidget element) {
+        addWidget(Pos.BETWEEN_RIGHT_FOOTER, element);
     }
 
     @ApiStatus.Internal
