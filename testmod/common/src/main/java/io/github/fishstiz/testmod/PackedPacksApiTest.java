@@ -28,7 +28,6 @@ public final class PackedPacksApiTest implements PackedPacksInitializer {
         ContextMenuEventTest.initialize(api, dependencies);
         InitializeLayoutEventTest.initialize(api, dependencies);
         InitializePackEntryEventTest.initialize(api, dependencies);
-        InitializeEventTest.initialize(api, dependencies);
 
         api.eventBus().register(InitializeEvent.Pre.class, ID, event -> {
             long[] initStart = {System.nanoTime()};

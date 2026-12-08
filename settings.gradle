@@ -20,17 +20,14 @@ pluginManagement {
 
 rootProject.name = 'packed_packs'
 
-//include(':common', ':fabric', ':neoforge')
-include(':common', ':fabric')
+include(':common', ':fabric', ':neoforge')
 project(':common').projectDir = file('mod/common')
 project(':fabric').projectDir = file('mod/fabric')
-//project(':neoforge').projectDir = file('mod/neoforge')
+project(':neoforge').projectDir = file('mod/neoforge')
 
-//include('api', 'api:common', 'api:fabric', 'api:neoforge')
-include('api', 'api:common', 'api:fabric')
+include('api', 'api:common', 'api:fabric', 'api:neoforge')
 
-//include('testmod:common', 'testmod:fabric', 'testmod:neoforge')
-include('testmod:common', 'testmod:fabric')
+include('testmod:common', 'testmod:fabric', 'testmod:neoforge')
 
 // https://github.com/gradle/gradle/issues/24680 workaround
 gradle.beforeProject { project ->
