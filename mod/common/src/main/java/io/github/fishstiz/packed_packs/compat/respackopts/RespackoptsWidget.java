@@ -62,8 +62,7 @@ public class RespackoptsWidget extends AbstractButton implements FZContextMenu.S
         this.setX((this.container.getX() + this.container.getWidth()) - width - marginRight);
         this.setY(this.container.getY() + (this.container.getHeight() - height) / 2);
 
-        // please mr libjf, don't remove delta ticks param in 26.4. at least add a convenient overload for stability 🙏
-        this.wrapped.extractRenderState(this.model, graphics, this.getX(), this.getY(), isHighlighted(), graphics.partialTicks());
+        this.wrapped.extractRenderState(this.model, graphics, getX(), getY(), isHighlighted());
 
         if (Config.get().isDevMode()) {
             PreferenceHelper.extractOverlay(graphics, preference, getX(), getY(), getWidth(), getHeight());

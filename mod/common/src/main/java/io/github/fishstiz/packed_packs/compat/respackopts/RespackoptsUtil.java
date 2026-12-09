@@ -1,7 +1,7 @@
 package io.github.fishstiz.packed_packs.compat.respackopts;
 
 import dev.jfronny.respackopts.Respackopts;
-import dev.jfronny.respackopts.RespackoptsClient;
+import dev.jfronny.respackopts.client.RespackoptsClient;
 
 import java.nio.file.Path;
 
