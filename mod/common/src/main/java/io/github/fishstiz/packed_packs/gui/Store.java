@@ -4,8 +4,6 @@ import io.github.fishstiz.fidgetz.v0.gui.state.FZRef;
 import io.github.fishstiz.fidgetz.v0.utils.CollectionUtils;
 import io.github.fishstiz.fidgetz.v0.utils.FunctionUtils;
 import io.github.fishstiz.packed_packs.PackedPacks;
-import io.github.fishstiz.packed_packs.api.context.ScreenContext;
-import io.github.fishstiz.packed_packs.api.events.WatchEvent;
 import io.github.fishstiz.packed_packs.config.*;
 import io.github.fishstiz.packed_packs.gui.actions.intents.Intent;
 import io.github.fishstiz.packed_packs.gui.actions.intents.PackListIntent;
@@ -731,6 +729,7 @@ public class Store implements FZRef<PackedPacksState> {
         cancelRefresh();
         CompletableFuture<Void> future = CompletableFuture.runAsync(repository::refreshSources, Util.backgroundExecutor())
                 .thenRunAsync(() -> {
+                    iconCache.markStale();
                     replaceState(syncStateWithRepository(state, repository), false);
                     history.reset(state);
                 }, minecraft);
@@ -742,7 +741,7 @@ public class Store implements FZRef<PackedPacksState> {
     public void refreshRepositoryBlocking() {
         cancelRefresh();
         repository.refreshSources();
-        iconCache.clear();
+        iconCache.markStale();
         replaceState(syncStateWithRepository(state, repository), false);
         history.reset(state);
     }

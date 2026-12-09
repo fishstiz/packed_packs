@@ -25,7 +25,6 @@ import io.github.fishstiz.packed_packs.gui.actions.intents.ProfileIntent;
 import io.github.fishstiz.packed_packs.gui.components.*;
 import io.github.fishstiz.packed_packs.gui.layouts.*;
 import io.github.fishstiz.packed_packs.gui.states.*;
-import io.github.fishstiz.packed_packs.impl.ScopedEventBusImpl;
 import io.github.fishstiz.packed_packs.impl.events.ContextMenuEventImpl;
 import io.github.fishstiz.packed_packs.transform.mixin.PackSelectionModelAccessor;
 import io.github.fishstiz.packed_packs.transform.mixin.PackSelectionScreenAccessor;
@@ -131,6 +130,7 @@ public class PackedPacksScreen extends FZScreen {
         context.cancelReload();
         context.stopWatcher();
         context.saveState();
+        context.iconCache().closeAll();
     }
 
     @Override

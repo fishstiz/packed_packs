@@ -20,12 +20,13 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public class PackIconCache {
-    private final Map<String, Identifier> cachedIcons = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, CompletableFuture<Icon>> futures = new ConcurrentHashMap<>();
+    private final Map<String, Icon> cache = new ConcurrentHashMap<>();
     private final Executor mainThreadExecutor;
     private final TextureManager textureManager;
-    private Map<String, Identifier> staleIcons;
 
     public PackIconCache(Executor mainThreadExecutor, TextureManager textureManager) {
         this.mainThreadExecutor = mainThreadExecutor;
@@ -33,40 +34,84 @@ public class PackIconCache {
     }
 
     public Identifier get(PackNode pack) {
-        if (!cachedIcons.containsKey(pack.id())) {
-            Identifier fallback = (this.staleIcons != null) ? this.staleIcons.get(pack.id()) : null;
-            if (fallback == null) {
-                fallback = pack.defaultIcon();
-            }
+        String id = pack.id();
+        Icon icon = cache.get(pack.id());
 
-            cachedIcons.put(pack.id(), fallback);
-
-            loadPackIcon(pack).thenAcceptAsync(icon -> {
-                if (icon != null) {
-                    cachedIcons.put(pack.id(), icon);
-                }
-            }, mainThreadExecutor);
+        if (icon != null && !icon.stale) {
+            return icon.location;
         }
 
-        return cachedIcons.getOrDefault(pack.id(), pack.defaultIcon());
+        futures.compute(id, (key, oldFuture) -> {
+            if (oldFuture != null && !oldFuture.isDone()) {
+                return oldFuture;
+            }
+
+            CompletableFuture<Icon> future = new CompletableFuture<>();
+            loadPackIcon(pack).handleAsync((newIcon, throwable) -> {
+                futures.remove(key, future);
+
+                if (throwable != null || newIcon == null) {
+                    future.complete(null);
+                    return null;
+                }
+
+                if (newIcon.stale) {
+                    newIcon.close();
+                    textureManager.release(newIcon.location);
+                    future.complete(null);
+                    return null;
+                }
+
+                Icon oldIcon = cache.put(key, newIcon);
+                if (oldIcon != null && oldIcon != newIcon) {
+                    oldIcon.close();
+                    if (!oldIcon.location.equals(newIcon.location)) {
+                        textureManager.release(oldIcon.location);
+                    }
+                }
+
+                future.complete(newIcon);
+                return null;
+            }, mainThreadExecutor);
+
+            return future;
+        });
+
+        return icon == null ? pack.defaultIcon() : icon.location;
     }
 
-    public void clear() {
-        this.staleIcons = Map.copyOf(cachedIcons);
-        cachedIcons.clear();
+    public void markStale() {
+        cache.values().forEach(icon -> icon.stale = true);
+    }
+
+    public void closeAll() {
+        cache.values().removeIf(icon -> {
+            textureManager.release(icon.location);
+            icon.close();
+            return true;
+        });
+        futures.values().removeIf(future -> {
+            future.thenAcceptAsync(icon -> {
+                if (icon != null) {
+                    textureManager.release(icon.location);
+                    icon.close();
+                }
+            }, mainThreadExecutor);
+            return true;
+        });
     }
 
     /**
      * Refer to {@code PackSelectionScreen#loadPackIcon(TextureManager, Pack)}
      */
-    private CompletableFuture<@Nullable Identifier> loadPackIcon(PackNode pack) {
+    private CompletableFuture<@Nullable Icon> loadPackIcon(PackNode pack) {
         return CompletableFuture.supplyAsync(() -> {
             try (PackMetadataResources packResources = pack.open()) {
                 IoSupplier<@NonNull InputStream> iconIoSupplier = packResources.getRootResource(PackUtil.ICON_FILENAME);
                 if (iconIoSupplier == null) return null;
 
-                try (InputStream iconStream = iconIoSupplier.get(); NativeImage image = NativeImage.read(iconStream)) {
-                    return image;
+                try (InputStream stream = iconIoSupplier.get()) {
+                    return NativeImage.read(stream);
                 }
             } catch (Exception e) {
                 if (!(e instanceof NoSuchFileException)) {
@@ -75,15 +120,39 @@ public class PackIconCache {
                 return null;
             }
         }, Util.backgroundExecutor()).thenApplyAsync(image -> {
-            if (image == null) return null;
-            Identifier icon = Identifier.withDefaultNamespace(hashIconName(pack.id()));
-            this.textureManager.registerProvider(icon, new ExternalTextureProvider(TextureResources.from2dImage(icon::toString, image)));
-            return icon;
-        }, this.mainThreadExecutor);
+            if (image == null) {
+                return null;
+            }
+
+            Identifier location = Identifier.withDefaultNamespace(hashIconName(pack.id()));
+            TextureResources texture = TextureResources.from2dImage(location::toString, image);
+            textureManager.registerProvider(location, new ExternalTextureProvider(texture));
+            image.close();
+            return new Icon(texture, location);
+        }, mainThreadExecutor);
     }
 
     @SuppressWarnings("deprecation")
     private static String hashIconName(String id) {
         return "pack/" + Util.sanitizeName(id, Identifier::validPathChar) + "/" + Hashing.sha1().hashUnencodedChars(id) + "/icon";
+    }
+
+    private static class Icon {
+        private final TextureResources texture;
+        private final Identifier location;
+        private final AtomicBoolean closed = new AtomicBoolean();
+        private volatile boolean stale;
+
+        private Icon(TextureResources texture, Identifier location) {
+            this.location = location;
+            this.texture = texture;
+        }
+
+        private void close() {
+            if (closed.compareAndSet(false, true)) {
+                texture.close();
+                stale = true;
+            }
+        }
     }
 }
